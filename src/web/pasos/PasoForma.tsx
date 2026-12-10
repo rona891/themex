@@ -1,4 +1,4 @@
-import type { PropsPaso } from './comun';
+import { Deslizador, type PropsPaso } from './comun';
 
 /** Lee un número en px de un token ("8px" → 8). */
 function px(valor: string | undefined, porDefecto: number): number {
@@ -32,31 +32,6 @@ export function PasoForma({ tema, cambiar }: PropsPaso) {
         max={4}
         alCambiar={(v) => cambiarSemantico('borde-grosor', `${v}px`)}
       />
-    </div>
-  );
-}
-
-function Deslizador(p: { etiqueta: string; valor: number; max: number; alCambiar: (v: number) => void }) {
-  const id = `d-${p.etiqueta.replace(/\W+/g, '-')}`;
-  const valor = Math.min(p.valor, p.max);
-  return (
-    <div className="deslizador">
-      <label htmlFor={id}>{p.etiqueta}</label>
-      <div className="deslizador-fila">
-        <input id={id} type="range" min={0} max={p.max} step={1} value={valor} onChange={(e) => p.alCambiar(Number(e.target.value))} />
-        <input
-          type="number"
-          className="entrada numero"
-          aria-label={`${p.etiqueta} (en píxeles)`}
-          min={0}
-          max={p.max}
-          value={valor}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            if (Number.isFinite(v)) p.alCambiar(Math.max(0, Math.min(p.max, Math.round(v))));
-          }}
-        />
-      </div>
     </div>
   );
 }

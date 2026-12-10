@@ -17,6 +17,8 @@ export function Pregunta<T extends string>(p: {
   valor: T | undefined;
   alElegir: (v: T) => void;
   extra?: ReactNode;
+  /** Para el lector de pantalla: en qué se mide. */
+  unidad?: string;
 }) {
   return (
     <fieldset className="pregunta">
@@ -32,5 +34,45 @@ export function Pregunta<T extends string>(p: {
       </div>
       {p.extra}
     </fieldset>
+  );
+}
+
+/** Slider con su número al lado (para valores exactos y para usar con teclado). */
+export function Deslizador(p: {
+  etiqueta: string;
+  valor: number;
+  min?: number;
+  max: number;
+  alCambiar: (v: number) => void;
+  /** Texto chico al lado de la etiqueta (p. ej. "Propio de tarjetas"). */
+  extra?: ReactNode;
+  /** Para el lector de pantalla: en qué se mide. */
+  unidad?: string;
+}) {
+  const min = p.min ?? 0;
+  const id = `d-${p.etiqueta.replace(/\W+/g, '-')}`;
+  const valor = Math.max(min, Math.min(p.valor, p.max));
+  return (
+    <div className="deslizador">
+      <div className="deslizador-cabeza">
+        <label htmlFor={id}>{p.etiqueta}</label>
+        {p.extra}
+      </div>
+      <div className="deslizador-fila">
+        <input id={id} type="range" min={min} max={p.max} step={1} value={valor} onChange={(e) => p.alCambiar(Number(e.target.value))} />
+        <input
+          type="number"
+          className="entrada numero"
+          aria-label={`${p.etiqueta} (en ${p.unidad ?? 'píxeles'})`}
+          min={min}
+          max={p.max}
+          value={valor}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            if (Number.isFinite(v)) p.alCambiar(Math.max(min, Math.min(p.max, Math.round(v))));
+          }}
+        />
+      </div>
+    </div>
   );
 }

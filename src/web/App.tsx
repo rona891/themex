@@ -5,7 +5,9 @@ import { ErrorDeTokens, generarCssTokens } from '../compartido/tokens';
 import type { ResumenTema } from '../servidor/almacen';
 import { api, ErrorApi } from './api';
 import { useHistorial } from './historial';
-import { Vitrina, type Ancho } from './Vitrina';
+import { Vitrina, type Ancho, type EstadoManijas, type MensajeManija } from './Vitrina';
+import { PanelAjustes } from './PanelAjustes';
+import { AJUSTABLES, aplicarAjuste, buscarAjustable, datosManijas, RANGOS_SOMBRA, type Alcance } from '../compartido/manijas';
 import { PasoContexto } from './pasos/PasoContexto';
 import { PasoPersonalidad } from './pasos/PasoPersonalidad';
 import { PasoPaleta } from './pasos/PasoPaleta';
@@ -132,6 +134,14 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
   });
   const [ancho, setAncho] = useState<Ancho>('pc');
   const [pulsoAnimar, setPulsoAnimar] = useState(0);
+  // Ajustar con el mouse: si está prendido, qué componente se eligió y si el cambio vale para todo el tema o solo para él.
+  const [ajustando, setAjustando] = useState(false);
+  const [elegido, setElegido] = useState<string | null>(null);
+  const [alcance, setAlcance] = useState<Alcance>('tema');
+  const temaRef = useRef(tema);
+  temaRef.current = tema;
+  const alcanceRef = useRef(alcance);
+  alcanceRef.current = alcance;
   const [guardado, setGuardado] = useState<EstadoGuardado>('guardado');
   const [paso, setPaso] = useState<Paso>(() => PASOS.find((p) => !inicial.asistente.pasosHechos.includes(p)) ?? PASOS[PASOS.length - 1]!);
   const ultimoGuardado = useRef(inicial);
@@ -195,6 +205,50 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
   }, [h.deshacer, h.rehacer]);
+
+  const estadoManijas = useMemo<EstadoManijas>(
+    () => ({
+      activo: ajustando,
+      selectores: AJUSTABLES.map((a) => ({ componente: a.componente, selector: a.selector })),
+      elegido: ajustando && elegido ? datosManijas(tema, elegido) : null,
+    }),
+    [ajustando, elegido, tema],
+  );
+
+  const alElegir = useCallback((c: string) => {
+    if (buscarAjustable(c)) setElegido(c);
+  }, []);
+
+  // Lo que llega de la vitrina se revisa antes de usarlo (componente y propiedad conocidos, números finitos).
+  const alArrastrar = useCallback(
+    (m: MensajeManija) => {
+      const aj = buscarAjustable(m.componente);
+      if (!aj || !(m.prop in aj.props)) return;
+      const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+      const valido =
+        m.prop === 'sombra'
+          ? typeof m.valor === 'object' && m.valor !== null && Object.keys(RANGOS_SOMBRA).every((k) => finito((m.valor as unknown as Record<string, unknown>)[k]))
+          : finito(m.valor);
+      if (!valido) return;
+      h.cambiar(aplicarAjuste(temaRef.current, m.componente, m.prop, m.valor, alcanceRef.current), `manija.${m.componente}.${m.prop}.${alcanceRef.current}`);
+    },
+    [h.cambiar],
+  );
+
+  const terminarAjuste = () => {
+    setAjustando(false);
+    setElegido(null);
+  };
+
+  // Escape termina de ajustar.
+  useEffect(() => {
+    if (!ajustando) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') terminarAjuste();
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [ajustando]);
 
   const irA = (p: Paso) => {
     setPaso(p);
@@ -309,8 +363,23 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
               valor={ancho}
               alCambiar={setAncho}
             />
+            <button className="boton boton-ajustar" aria-pressed={ajustando} onClick={() => (ajustando ? terminarAjuste() : setAjustando(true))}>
+              {ajustando ? 'Terminar de ajustar' : 'Ajustar con el mouse'}
+            </button>
           </div>
-          <Vitrina css={css} modo={modo} ancho={ancho} pulsoAnimar={pulsoAnimar} enfocar={ENFOCAR[paso]} />
+          {ajustando && (
+            <PanelAjustes tema={tema} cambiar={h.cambiar} elegido={elegido} alcance={alcance} ponerAlcance={setAlcance} />
+          )}
+          <Vitrina
+            css={css}
+            modo={modo}
+            ancho={ancho}
+            pulsoAnimar={pulsoAnimar}
+            enfocar={ajustando ? undefined : ENFOCAR[paso]}
+            manijas={estadoManijas}
+            alElegir={alElegir}
+            alArrastrar={alArrastrar}
+          />
         </section>
       </div>
     </div>

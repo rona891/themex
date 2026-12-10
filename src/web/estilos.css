@@ -130,6 +130,24 @@ h2 { font-size: var(--texto-grande); }
 .enlace { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; color: var(--texto-suave); text-decoration: underline; cursor: pointer; }
 .enlace:hover { color: var(--texto); }
 
+/* Ajustar con el mouse */
+.boton-ajustar { margin-left: auto; }
+.boton-ajustar[aria-pressed="true"] { background: var(--texto); border-color: var(--texto); color: var(--fondo); }
+.panel-ajustes {
+  display: grid; gap: var(--espacio-2); padding: var(--espacio-3) var(--espacio-4);
+  background: var(--superficie); border-bottom: var(--borde-grosor) solid var(--borde);
+}
+.panel-ajustes-guia { margin: 0; }
+.panel-ajustes > .boton { justify-self: start; }
+.panel-ajustes-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
+.panel-ajustes-cabeza h2 { font-size: var(--texto-grande); margin: 0; }
+.panel-ajustes-cabeza .enlace { margin-left: auto; }
+.panel-ajustes-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--espacio-2) var(--espacio-4); }
+.panel-ajustes-sombra { border: 0; padding: 0; margin: 0; }
+.panel-ajustes-sombra legend { font-weight: var(--peso-fuerte); padding: 0; margin-bottom: var(--espacio-1); }
+.deslizador-cabeza { display: flex; flex-wrap: wrap; gap: var(--espacio-2); align-items: baseline; }
+.propio { font-size: var(--texto-chico); color: var(--texto-suave); font-weight: normal; }
+
 /* Letra */
 .lista-letras { display: grid; gap: var(--espacio-2); }
 .opcion-letra {
@@ -216,7 +234,8 @@ h2 { font-size: var(--texto-grande); }
 .deslizador-fila input[type="range"] { flex: 1; accent-color: var(--acento); }
 
 .vista { display: flex; flex-direction: column; min-height: 0; }
-.barra-vista { display: flex; gap: var(--espacio-3); padding: var(--espacio-2) var(--espacio-4); border-bottom: var(--borde-grosor) solid var(--borde); }
+.barra-vista { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); padding: var(--espacio-2) var(--espacio-4); border-bottom: var(--borde-grosor) solid var(--borde); }
+.barra-vista .segmentado { flex-shrink: 0; }
 .segmentado { display: inline-flex; align-self: flex-start; justify-self: start; border: var(--borde-grosor) solid var(--borde-fuerte); border-radius: var(--radio-control); overflow: hidden; }
 .segmentado button { font: inherit; font-size: var(--texto-chico); padding: var(--espacio-1) var(--espacio-3); background: transparent; color: var(--texto); border: 0; cursor: pointer; }
 .segmentado button + button { border-left: var(--borde-grosor) solid var(--borde-fuerte); }

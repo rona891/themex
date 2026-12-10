@@ -15,8 +15,8 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos
 .boton {
   display: inline-flex; align-items: center; gap: var(--espacio-2);
   padding: var(--espacio-2) var(--espacio-4); min-height: 36px;
-  font: inherit; font-weight: var(--peso-fuerte); cursor: pointer;
-  border-radius: var(--radio-control); border: var(--borde-grosor) solid var(--borde-fuerte);
+  font: inherit; font-size: var(--boton-texto, var(--texto-normal)); font-weight: var(--peso-fuerte); cursor: pointer;
+  border-radius: var(--boton-radio, var(--radio-control)); border: var(--boton-borde, var(--borde-grosor)) solid var(--borde-fuerte);
   background: var(--superficie-elevada); color: var(--texto);
   transition: background var(--duracion-rapida) var(--curva-salida), border-color var(--duracion-rapida) var(--curva-salida);
 }
@@ -30,23 +30,24 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos
 .campo { display: grid; gap: var(--espacio-1); }
 .campo label { font-size: var(--texto-chico); color: var(--texto-suave); }
 .entrada {
-  font: inherit; color: var(--texto); background: var(--superficie-elevada);
+  font: inherit; font-size: var(--campo-texto, var(--texto-normal)); color: var(--texto); background: var(--superficie-elevada);
   padding: var(--espacio-2) var(--espacio-3); min-height: 36px;
-  border: var(--borde-grosor) solid var(--borde); border-radius: var(--radio-control);
+  border: var(--campo-borde, var(--borde-grosor)) solid var(--borde); border-radius: var(--campo-radio, var(--radio-control));
 }
 .entrada:focus { outline: 2px solid var(--foco); outline-offset: 0; border-color: var(--foco); }
 .entrada[aria-invalid="true"] { border-color: var(--peligro); }
 .campo .error { font-size: var(--texto-chico); color: var(--peligro); }
 
 .tarjeta {
-  background: var(--superficie); border: var(--borde-grosor) solid var(--borde);
-  border-radius: var(--radio-contenedor); padding: var(--espacio-5); box-shadow: var(--sombra-1);
+  background: var(--superficie); border: var(--tarjeta-borde, var(--borde-grosor)) solid var(--borde);
+  border-radius: var(--tarjeta-radio, var(--radio-contenedor)); padding: var(--tarjeta-relleno, var(--relleno-contenedor));
+  box-shadow: var(--tarjeta-sombra, var(--sombra-1));
 }
 
 .modal {
-  background: var(--superficie-elevada); border: var(--borde-grosor) solid var(--borde);
-  border-radius: var(--radio-contenedor); box-shadow: var(--sombra-3);
-  padding: var(--espacio-5); display: grid; gap: var(--espacio-4); max-width: 420px;
+  background: var(--superficie-elevada); border: var(--modal-borde, var(--borde-grosor)) solid var(--borde);
+  border-radius: var(--modal-radio, var(--radio-contenedor)); box-shadow: var(--modal-sombra, var(--sombra-3));
+  padding: var(--modal-relleno, var(--relleno-contenedor)); display: grid; gap: var(--espacio-4); max-width: 420px;
 }
 .modal .acciones { display: flex; gap: var(--espacio-2); }
 
@@ -58,7 +59,7 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos
 .aviso-toast {
   display: flex; gap: var(--espacio-3); align-items: center; padding: var(--espacio-3) var(--espacio-4);
   background: var(--superficie-elevada); border: var(--borde-grosor) solid var(--borde);
-  border-left: 3px solid var(--exito); border-radius: var(--radio-control); box-shadow: var(--sombra-2);
+  border-left: 3px solid var(--exito); border-radius: var(--aviso-radio, var(--radio-control)); box-shadow: var(--aviso-sombra, var(--sombra-2));
 }
 
 /* Movimiento: el panel entra con la duración y la curva del tema. */

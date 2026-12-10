@@ -117,3 +117,42 @@ test('la API rechaza pedidos de otros sitios', async ({ request }) => {
   const r = await request.post('/api/temas', { headers: { Origin: 'https://sitio-malo.example' }, data: {} });
   expect(r.status()).toBe(403);
 });
+
+test('manijas: arrastrar la esquina de una tarjeta, solo en tarjetas o en todo el tema, y deshacer', async ({ page }) => {
+  await temaNuevo(page);
+  const v = vitrina(page);
+  const tarjeta = v.locator('[data-componente="tarjeta"] .tarjeta');
+  const modal = v.locator('[data-componente="modal"] .modal');
+  await expect(tarjeta).toHaveCSS('border-radius', '6px');
+
+  await page.getByRole('button', { name: 'Ajustar con el mouse' }).click();
+  await tarjeta.click();
+  await expect(page.getByRole('region', { name: 'Ajustes de Tarjeta' })).toBeVisible();
+
+  // Solo tarjetas: la manija de esquinas mueve la tarjeta y no el modal
+  await page.getByRole('button', { name: 'Solo tarjetas' }).click();
+  const manija = v.getByRole('button', { name: 'Esquinas' });
+  const caja = (await manija.boundingBox())!;
+  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(caja.x + caja.width / 2 + 7, caja.y + caja.height / 2 + 7, { steps: 5 });
+  await page.mouse.up();
+  await expect(tarjeta).toHaveCSS('border-radius', '20px');
+  await expect(modal).toHaveCSS('border-radius', '6px');
+  await expect(page.getByText('Solo tarjetas ·')).toBeVisible();
+
+  // Con el número del panel, en todo el tema: cambian la tarjeta y el modal
+  await page.getByRole('button', { name: 'Todo el tema' }).click();
+  await page.getByRole('spinbutton', { name: 'Esquinas (en píxeles)' }).fill('12');
+  await expect(tarjeta).toHaveCSS('border-radius', '12px');
+  await expect(modal).toHaveCSS('border-radius', '12px');
+
+  // Deshacer vuelve atrás de a un cambio entero (no de a un píxel)
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(tarjeta).toHaveCSS('border-radius', '20px');
+  await expect(modal).toHaveCSS('border-radius', '6px');
+
+  // Escape termina de ajustar y saca las manijas
+  await page.keyboard.press('Escape');
+  await expect(v.getByRole('button', { name: 'Esquinas' })).toHaveCount(0);
+});

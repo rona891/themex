@@ -40,6 +40,15 @@ for (const [ancho, viewport] of Object.entries(ANCHOS)) {
       await capturar(page, `${ancho}-${modo}-5c-sombras`);
       await page.getByRole('button', { name: 'Seguir' }).click();
       await capturar(page, `${ancho}-${modo}-5d-movimiento`);
+
+      // Etapa 3: ajustar con el mouse (tarjeta elegida, con sus manijas)
+      await page.getByRole('button', { name: 'Ajustar con el mouse' }).click();
+      await capturar(page, `${ancho}-${modo}-6-ajustar`);
+      const tarjeta = page.frameLocator('iframe[title="Vitrina del tema"]').locator('[data-componente="tarjeta"] .tarjeta');
+      await tarjeta.scrollIntoViewIfNeeded();
+      await tarjeta.click();
+      await capturar(page, `${ancho}-${modo}-6b-ajustar-tarjeta`);
+      await page.keyboard.press('Escape');
       // La vitrina sola (en la captura de página completa, si queda fuera de pantalla no se pinta).
       await page.locator('iframe[title="Vitrina del tema"]').scrollIntoViewIfNeeded();
       await page.locator('.vitrina-marco').screenshot({ path: `capturas/${ancho}-${modo}-6-vitrina.png` });

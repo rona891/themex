@@ -47,6 +47,7 @@ export function crearTemaSemilla(nombre = 'Tema nuevo', ahora = new Date()): Tem
       'espacio-4': d('16px'),
       'espacio-5': d('24px'),
       'espacio-6': d('32px'),
+      'relleno-contenedor': { tipo: 'dimension', valor: '{semanticos.espacio-5}', nota: 'Espacio interno de tarjetas y ventanas' },
 
       'sombra-1': { tipo: 'sombra', valor: '0 1px 2px oklch(22% 0.01 42 / 0.1)', oscuro: '0 1px 2px oklch(0% 0 0 / 0.45)' },
       'sombra-2': {
