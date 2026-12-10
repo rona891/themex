@@ -28,8 +28,8 @@ export function PasoMovimiento({ tema, cambiar, animar }: PropsPaso & { animar: 
       )}
       {velocidad !== 'instantanea' && (
         <fieldset className="pregunta">
-          <legend>¿Cómo se mueve?</legend>
-          <div className="fichas" role="group" aria-label="Cómo se mueve">
+          <legend>¿Qué tipo de animación?</legend>
+          <div className="fichas" role="group" aria-label="Tipo de animación">
             {OPCIONES_CARACTER.map((o) => (
               <button key={o.id} aria-pressed={caracter === o.id} onClick={() => elegir(velocidad, o.id)}>
                 {o.nombre}
@@ -39,7 +39,7 @@ export function PasoMovimiento({ tema, cambiar, animar }: PropsPaso & { animar: 
         </fieldset>
       )}
       <button className="boton" onClick={animar}>
-        Ver cómo se mueve
+        Ver la animación
       </button>
       {reducido && (
         <p className="chico suave">Tu compu tiene las animaciones reducidas, así que la muestra aparece sin moverse.</p>
