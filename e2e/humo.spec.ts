@@ -36,6 +36,7 @@ test('recorrer el asistente: contexto → personalidad → paleta → letra → 
 
   // Letra: elegir una combinación cambia la letra de los títulos de la vitrina, y la fuente se descarga de verdad
   await expect(page.getByRole('heading', { name: 'Letra' })).toBeVisible();
+  await page.getByRole('button', { name: /^Ver más letras/ }).click();
   await page.getByRole('button', { name: /^Revista/ }).click();
   const titulo = vitrina(page).locator('h2').first();
   await expect(titulo).toHaveCSS('font-family', /Fraunces/);

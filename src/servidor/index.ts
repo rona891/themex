@@ -17,7 +17,11 @@ const PRODUCCION = process.env.NODE_ENV === 'production';
 const DATOS = path.resolve(process.env.THEMEX_DATOS ?? path.join(RAIZ, 'datos'));
 
 const almacen = crearAlmacen(DATOS);
-const fuentesInstaladas = leerFuentesInstaladas(RAIZ);
+// Si falla (por ejemplo, falta node_modules) no tumba el servidor: /fuentes/catalogo.css responde una hoja vacía.
+const fuentesInstaladas = leerFuentesInstaladas(RAIZ).catch((e: unknown) => {
+  console.error('No se pudieron leer las fuentes instaladas:', e);
+  return { css: '/* sin fuentes: falta instalar las dependencias (npm install) */\n', fuentes: [] };
+});
 const api = crearApi(almacen);
 
 const TIPOS: Record<string, string> = {

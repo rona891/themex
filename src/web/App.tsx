@@ -109,6 +109,9 @@ export function App() {
   );
 }
 
+/** Qué parte de la vitrina se muestra en cada paso (la que mejor deja ver el cambio). */
+const ENFOCAR: Partial<Record<Paso, string>> = { profundidad: 'modal', movimiento: 'movimiento' };
+
 const PASOS_INFO: Record<Paso, { titulo: string; ayuda: string }> = {
   contexto: { titulo: 'Contexto', ayuda: 'Contanos un poco de la app, así te mostramos lo que más le va.' },
   personalidad: { titulo: 'Personalidad', ayuda: 'Elegí el estilo que más se parezca a lo que imaginás. Después se ajusta todo.' },
@@ -307,7 +310,7 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
               alCambiar={setAncho}
             />
           </div>
-          <Vitrina css={css} modo={modo} ancho={ancho} pulsoAnimar={pulsoAnimar} />
+          <Vitrina css={css} modo={modo} ancho={ancho} pulsoAnimar={pulsoAnimar} enfocar={ENFOCAR[paso]} />
         </section>
       </div>
     </div>

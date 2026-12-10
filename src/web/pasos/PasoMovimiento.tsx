@@ -6,6 +6,7 @@ export function PasoMovimiento({ tema, cambiar, animar }: PropsPaso & { animar: 
   const velocidad = actual.velocidad ?? 'normal';
   const caracter = actual.caracter ?? 'suave';
   const uso = tema.asistente.contexto.uso;
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const elegir = (v: typeof velocidad, c: typeof caracter) => {
     cambiar(aplicarMovimiento(tema, v, c));
@@ -40,6 +41,9 @@ export function PasoMovimiento({ tema, cambiar, animar }: PropsPaso & { animar: 
       <button className="boton" onClick={animar}>
         Ver cómo se mueve
       </button>
+      {reducido && (
+        <p className="chico suave">Tu compu tiene las animaciones reducidas, así que la muestra aparece sin moverse.</p>
+      )}
     </div>
   );
 }

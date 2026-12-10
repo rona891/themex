@@ -11,6 +11,10 @@ window.addEventListener('message', (e) => {
   const m = e.data || {};
   if (m.tipo === 'tokens') document.getElementById('tokens').textContent = m.css;
   if (m.tipo === 'modo') document.documentElement.setAttribute('data-modo', m.modo);
+  if (m.tipo === 'enfocar') {
+    const el = document.querySelector('[data-componente="' + m.componente + '"]');
+    if (el) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
   if (m.tipo === 'animar') {
     document.querySelectorAll('.mov-escenario').forEach((el) => {
       el.scrollIntoView({ block: 'center' });
@@ -28,10 +32,23 @@ parent.postMessage({ tipo: 'vitrina-lista' }, '*');
 
 export type Ancho = 'pc' | 'celular';
 
-export function Vitrina({ css, modo, ancho, pulsoAnimar = 0 }: { css: string; modo: 'claro' | 'oscuro'; ancho: Ancho; pulsoAnimar?: number }) {
+export function Vitrina({
+  css,
+  modo,
+  ancho,
+  pulsoAnimar = 0,
+  enfocar,
+}: {
+  css: string;
+  modo: 'claro' | 'oscuro';
+  ancho: Ancho;
+  pulsoAnimar?: number;
+  /** Componente de la vitrina que se muestra (data-componente): baja solo hasta él cuando cambia el tema o el paso. */
+  enfocar?: string;
+}) {
   const marco = useRef<HTMLIFrameElement>(null);
-  const ultimo = useRef({ css, modo });
-  ultimo.current = { css, modo };
+  const ultimo = useRef({ css, modo, enfocar });
+  ultimo.current = { css, modo, enfocar };
 
   // El documento se arma con el CSS del primer render y no cambia más (por eso las dependencias vacías).
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -42,9 +59,10 @@ export function Vitrina({ css, modo, ancho, pulsoAnimar = 0 }: { css: string; mo
     if (!w) return;
     w.postMessage({ tipo: 'tokens', css: ultimo.current.css }, '*');
     w.postMessage({ tipo: 'modo', modo: ultimo.current.modo }, '*');
+    if (ultimo.current.enfocar) w.postMessage({ tipo: 'enfocar', componente: ultimo.current.enfocar }, '*');
   };
 
-  useEffect(enviar, [css, modo]);
+  useEffect(enviar, [css, modo, enfocar]);
 
   // Cada vez que cambia el pulso, la vitrina vuelve a mostrar la animación.
   useEffect(() => {

@@ -41,6 +41,10 @@ export function PasoTipografia({ tema, cambiar }: PropsPaso) {
       : [{ titulo: null, lista: otras }];
   }, [per]);
 
+  // Primero solo las que van con la personalidad; el resto se despliega (si la elegida está entre "otras", se ve).
+  const [verTodas, setVerTodas] = useState(false);
+  const mostrarOtras = grupos.length === 1 || verTodas || grupos[1]!.lista.some((c) => c.id === elegida);
+
   const [parejos, setParejos] = useState<Record<string, boolean>>({});
   useEffect(() => {
     let vivo = true;
@@ -76,6 +80,10 @@ export function PasoTipografia({ tema, cambiar }: PropsPaso) {
           />
           <span className="grande" aria-hidden="true">A</span>
         </div>
+      </fieldset>
+
+      <fieldset className="pregunta">
+        <legend>Diferencia entre títulos y texto</legend>
         <div className="segmentado" role="group" aria-label="Diferencia entre títulos y texto">
           {ESCALAS.map((e) => (
             <button key={e.id} aria-pressed={Math.abs(escala.razon - e.razon) < 0.001} onClick={() => ponerEscala(escala.base, e.razon)}>
@@ -83,10 +91,9 @@ export function PasoTipografia({ tema, cambiar }: PropsPaso) {
             </button>
           ))}
         </div>
-        <span className="chico suave">Cuánto más grandes son los títulos que el texto.</span>
       </fieldset>
 
-      {grupos.map((g) => (
+      {grupos.slice(0, mostrarOtras ? 2 : 1).map((g) => (
         <section key={g.titulo ?? 'todas'} aria-label={g.titulo ?? 'Combinaciones de letras'}>
           {g.titulo && <h3 className="subtitulo">{g.titulo}</h3>}
           <div className="lista-letras">
@@ -107,6 +114,11 @@ export function PasoTipografia({ tema, cambiar }: PropsPaso) {
           </div>
         </section>
       ))}
+      {!mostrarOtras && (
+        <button className="boton" onClick={() => setVerTodas(true)}>
+          Ver más letras ({grupos[1]!.lista.length})
+        </button>
+      )}
     </div>
   );
 }

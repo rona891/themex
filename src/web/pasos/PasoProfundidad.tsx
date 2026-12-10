@@ -21,7 +21,9 @@ export function PasoProfundidad({ tema, cambiar }: PropsPaso) {
           const [, s2] = sombras(o.id, acento);
           return (
             <button key={o.id} className={`opcion-sombra ${actual === o.id ? 'elegida' : ''}`} aria-pressed={actual === o.id} onClick={() => cambiar(aplicarSombra(tema, o.id))}>
-              <span className="sombra-muestra" style={{ boxShadow: s2.valor }} aria-hidden="true" />
+              <span className="sombra-escenario" aria-hidden="true">
+                <span className="sombra-muestra" style={{ boxShadow: s2.valor }} />
+              </span>
               <span className="opcion-texto">{o.nombre}</span>
               <span className="opcion-detalle">{o.detalle}</span>
             </button>
