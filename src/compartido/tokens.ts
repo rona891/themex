@@ -80,6 +80,22 @@ export function resolver(tema: Tema, capa: Capa, nombre: string, modo: 'claro' |
   }
 }
 
+/**
+ * Todos los semánticos ya resueltos, como variables CSS ({ '--acento': 'oklch(…)' }). Sirve para pintar una muestra
+ * chica de un tema (por ejemplo, la tarjeta de una personalidad) poniendo las variables en el `style` de un elemento.
+ */
+export function variablesResueltas(tema: Tema, modo: 'claro' | 'oscuro'): Record<string, string> {
+  const vars: Record<string, string> = {};
+  for (const nombre of Object.keys(tema.semanticos)) {
+    try {
+      vars[variableCss('semanticos', nombre)] = resolver(tema, 'semanticos', nombre, modo);
+    } catch {
+      // alias roto: se saltea (revisarAlias lo informa aparte)
+    }
+  }
+  return vars;
+}
+
 /** Convierte un valor (literal o alias) en lo que va en el CSS. */
 function aCss(valor: string): string {
   const m = ALIAS.exec(valor);

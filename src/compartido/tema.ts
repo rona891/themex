@@ -42,6 +42,35 @@ export type Token = z.infer<typeof esquemaToken>;
 
 const mapaTokens = z.record(z.string().regex(NOMBRE_TOKEN, 'Nombre de token inválido'), esquemaToken);
 
+export const esquemaColorOklch = z.object({
+  l: z.number().min(0).max(1),
+  c: z.number().min(0).max(0.5),
+  h: z.number().min(0).max(360),
+});
+
+export const USOS = ['trabajo', 'presentar', 'ambos', 'no-se'] as const;
+export const PANTALLAS = ['pc', 'celular', 'ambos'] as const;
+export const DENSIDADES = ['aireada', 'normal', 'densa'] as const;
+export const NEUTROS = ['frio', 'neutro', 'calido', 'tintado'] as const;
+export const PASOS = ['contexto', 'personalidad', 'paleta', 'forma'] as const;
+export type Paso = (typeof PASOS)[number];
+
+/** Lo que el asistente necesita recordar para poder volver a un paso y regenerar (no va al CSS). */
+export const esquemaAsistente = z.object({
+  contexto: z
+    .object({
+      uso: z.enum(USOS).optional(),
+      pantalla: z.enum(PANTALLAS).optional(),
+      densidad: z.enum(DENSIDADES).optional(),
+      colorMarca: esquemaColorOklch.optional(),
+    })
+    .default({}),
+  paleta: z.object({ acento: esquemaColorOklch, neutro: z.enum(NEUTROS) }).optional(),
+  personalidadSalteada: z.boolean().default(false),
+  pasosHechos: z.array(z.enum(PASOS)).default([]),
+});
+export type DatosAsistente = z.infer<typeof esquemaAsistente>;
+
 export const esquemaTema = z.object({
   formato: z.literal(FORMATO_TEMA),
   id: z.string().regex(ID_TEMA, 'Id de tema inválido'),
@@ -56,6 +85,8 @@ export const esquemaTema = z.object({
     uso: z.array(z.string().trim().min(1).max(500)).max(200),
     prohibidos: z.array(z.string().trim().min(1).max(500)).max(200),
   }),
+  // Opcional: los temas guardados antes de la etapa 1 no lo tienen y tienen que seguir cargando.
+  asistente: esquemaAsistente.default({ contexto: {}, personalidadSalteada: false, pasosHechos: [] }),
 });
 export type Tema = z.infer<typeof esquemaTema>;
 

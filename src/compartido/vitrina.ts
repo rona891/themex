@@ -10,7 +10,7 @@ body {
   margin: 0; background: var(--fondo); color: var(--texto);
   font-family: var(--fuente-texto); font-size: var(--texto-normal); line-height: 1.5;
 }
-h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-fuerte); line-height: 1.2; margin: 0; }
+h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos); line-height: 1.2; margin: 0; }
 
 .boton {
   display: inline-flex; align-items: center; gap: var(--espacio-2);
@@ -24,7 +24,7 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-fuerte)
 .boton:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .boton[disabled] { opacity: .5; cursor: not-allowed; }
 .boton.principal { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
-.boton.principal:hover { filter: brightness(1.08); }
+.boton.principal:hover { background: var(--acento-hover); border-color: var(--acento-hover); }
 .boton.peligro { color: var(--peligro); border-color: var(--peligro); }
 
 .campo { display: grid; gap: var(--espacio-1); }

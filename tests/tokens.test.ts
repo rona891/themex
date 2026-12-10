@@ -45,7 +45,8 @@ describe('alias y CSS', () => {
   it('resuelve alias encadenados, en claro y en oscuro', () => {
     const t = semilla();
     expect(resolver(t, 'semanticos', 'texto')).toBe(t.primitivos['gris-12']!.valor);
-    expect(resolver(t, 'semanticos', 'texto', 'oscuro')).toBe(t.primitivos['noche-12']!.valor);
+    expect(resolver(t, 'semanticos', 'texto', 'oscuro')).toBe(t.primitivos['gris-12']!.oscuro);
+    expect(resolver(t, 'semanticos', 'fondo', 'oscuro')).toBe(t.primitivos['gris-1']!.oscuro);
   });
 
   it('detecta alias que no existen', () => {
@@ -67,7 +68,8 @@ describe('alias y CSS', () => {
     const css = generarCssTokens(semilla());
     expect(css).toContain('--p-gris-12: oklch(');
     expect(css).toContain('--texto: var(--p-gris-12);');
-    expect(css).toMatch(/\[data-modo="oscuro"\] \{[^}]*--texto: var\(--p-noche-12\);/);
+    expect(css).toMatch(/\[data-modo="oscuro"\] \{[^}]*--p-gris-12: oklch\(/);
+    expect(css).toMatch(/\[data-modo="oscuro"\] \{[^}]*--fondo: var\(--p-gris-1\);/);
     expect(css).toContain('prefers-color-scheme: dark');
   });
 

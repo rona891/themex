@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Tema } from '../compartido/tema';
+import { PASOS, type Paso, type Tema } from '../compartido/tema';
+import { buscarPersonalidad } from '../compartido/personalidades';
 import { ErrorDeTokens, generarCssTokens } from '../compartido/tokens';
 import type { ResumenTema } from '../servidor/almacen';
 import { api, ErrorApi } from './api';
 import { useHistorial } from './historial';
 import { Vitrina, type Ancho } from './Vitrina';
+import { PasoContexto } from './pasos/PasoContexto';
+import { PasoPersonalidad } from './pasos/PasoPersonalidad';
+import { PasoPaleta } from './pasos/PasoPaleta';
+import { PasoForma } from './pasos/PasoForma';
 
 type EstadoGuardado = 'guardado' | 'guardando' | 'pendiente' | { error: string };
 
@@ -101,19 +106,22 @@ export function App() {
   );
 }
 
-/** Lee un número en px de un token ("8px" → 8). */
-function px(valor: string | undefined, porDefecto: number): number {
-  const m = /^(-?\d+(?:\.\d+)?)px$/.exec(valor ?? '');
-  return m ? Number(m[1]) : porDefecto;
-}
+const PASOS_INFO: Record<Paso, { titulo: string; ayuda: string }> = {
+  contexto: { titulo: 'Contexto', ayuda: 'Contanos un poco de la app, así te mostramos lo que más le va.' },
+  personalidad: { titulo: 'Personalidad', ayuda: 'Elegí el estilo que más se parezca a lo que imaginás. Después se ajusta todo.' },
+  paleta: { titulo: 'Paleta', ayuda: 'El color principal y los grises. El modo oscuro se arma solo.' },
+  forma: { titulo: 'Forma', ayuda: 'Qué tan redondeadas son las esquinas y qué tan marcados los bordes.' },
+};
 
 function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }) {
   const h = useHistorial(inicial);
   const tema = h.valor;
-  const [modo, setModo] = useState<'claro' | 'oscuro'>('claro');
+  const [modo, setModo] = useState<'claro' | 'oscuro'>(() => (buscarPersonalidad(inicial.personalidad)?.oscuroPorDefecto ? 'oscuro' : 'claro'));
   const [ancho, setAncho] = useState<Ancho>('pc');
   const [guardado, setGuardado] = useState<EstadoGuardado>('guardado');
+  const [paso, setPaso] = useState<Paso>(() => PASOS.find((p) => !inicial.asistente.pasosHechos.includes(p)) ?? 'forma');
   const ultimoGuardado = useRef(inicial);
+  const cuerpoPaso = useRef<HTMLDivElement>(null);
 
   // CSS del tema. Si un alias está roto, se muestra el último CSS válido y un aviso.
   const ultimoCss = useRef('');
@@ -147,7 +155,7 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
   // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (fuera de los campos de texto, que tienen su propio deshacer).
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
-      const enTexto = e.target instanceof HTMLElement && e.target.matches('input[type="text"], textarea');
+      const enTexto = e.target instanceof HTMLElement && e.target.matches('input[type="text"], input[type="number"], textarea');
       if (enTexto || !(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) (e.preventDefault(), h.deshacer());
@@ -157,11 +165,21 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
     return () => window.removeEventListener('keydown', alTeclear);
   }, [h.deshacer, h.rehacer]);
 
-  const cambiarSemantico = (nombre: string, valor: string) => {
-    const actual = tema.semanticos[nombre];
-    if (!actual) return;
-    h.cambiar({ ...tema, semanticos: { ...tema.semanticos, [nombre]: { ...actual, valor } } }, `semanticos.${nombre}`);
+  const irA = (p: Paso) => {
+    setPaso(p);
+    cuerpoPaso.current?.scrollTo({ top: 0 });
   };
+
+  /** Marca el paso como hecho y pasa al siguiente (regla: avanza sola, un solo botón principal). */
+  const seguir = () => {
+    const hechos = tema.asistente.pasosHechos.includes(paso) ? tema.asistente.pasosHechos : [...tema.asistente.pasosHechos, paso];
+    if (hechos !== tema.asistente.pasosHechos) h.cambiar({ ...tema, asistente: { ...tema.asistente, pasosHechos: hechos } });
+    const siguiente = PASOS[PASOS.indexOf(paso) + 1];
+    if (siguiente) irA(siguiente);
+  };
+
+  const props = { tema, cambiar: h.cambiar, ponerModo: setModo };
+  const ultimo = paso === PASOS[PASOS.length - 1];
 
   const textoGuardado =
     typeof guardado === 'object' ? guardado.error : guardado === 'guardado' ? 'Guardado' : guardado === 'guardando' ? 'Guardando…' : 'Sin guardar';
@@ -197,27 +215,40 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
       )}
 
       <div className="editor-cuerpo">
-        <section className="controles" aria-label="Ajustes">
-          <h2>Forma</h2>
-          <Deslizador
-            etiqueta="Esquinas de controles"
-            valor={px(tema.semanticos['radio-control']?.valor, 4)}
-            max={24}
-            alCambiar={(v) => cambiarSemantico('radio-control', `${v}px`)}
-          />
-          <Deslizador
-            etiqueta="Esquinas de tarjetas y modales"
-            valor={px(tema.semanticos['radio-contenedor']?.valor, 6)}
-            max={40}
-            alCambiar={(v) => cambiarSemantico('radio-contenedor', `${v}px`)}
-          />
-          <Deslizador
-            etiqueta="Grosor de bordes"
-            valor={px(tema.semanticos['borde-grosor']?.valor, 1)}
-            max={4}
-            alCambiar={(v) => cambiarSemantico('borde-grosor', `${v}px`)}
-          />
-          <p className="suave chico">Esto es el esqueleto: el asistente paso a paso y las manijas vienen en la próxima etapa.</p>
+        <section className="asistente" aria-label="Asistente">
+          <nav className="pasos" aria-label="Pasos">
+            <ol>
+              {PASOS.map((p, i) => {
+                const hecho = tema.asistente.pasosHechos.includes(p) || (p === 'personalidad' && tema.asistente.personalidadSalteada);
+                return (
+                  <li key={p}>
+                    <button className={`paso-boton ${p === paso ? 'actual' : ''} ${hecho ? 'hecho' : ''}`} aria-current={p === paso ? 'step' : undefined} onClick={() => irA(p)}>
+                      <span className="paso-numero" aria-hidden="true">{hecho && p !== paso ? '✓' : i + 1}</span>
+                      {PASOS_INFO[p].titulo}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+          <div className="paso-cuerpo" ref={cuerpoPaso}>
+            <h2>{PASOS_INFO[paso].titulo}</h2>
+            <p className="suave paso-ayuda">{PASOS_INFO[paso].ayuda}</p>
+            {paso === 'contexto' && <PasoContexto {...props} />}
+            {paso === 'personalidad' && <PasoPersonalidad {...props} seguir={seguir} />}
+            {paso === 'paleta' && <PasoPaleta {...props} />}
+            {paso === 'forma' && <PasoForma {...props} />}
+          </div>
+          <footer className="paso-pie">
+            <button className="boton principal" onClick={seguir} disabled={ultimo && tema.asistente.pasosHechos.includes(paso)}>
+              {ultimo ? 'Listo' : 'Seguir'}
+            </button>
+            {PASOS.indexOf(paso) > 0 && (
+              <button className="boton" onClick={() => irA(PASOS[PASOS.indexOf(paso) - 1]!)}>
+                Volver
+              </button>
+            )}
+          </footer>
         </section>
 
         <section className="vista" aria-label="Vista previa">
@@ -243,31 +274,6 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
           </div>
           <Vitrina css={css} modo={modo} ancho={ancho} />
         </section>
-      </div>
-    </div>
-  );
-}
-
-function Deslizador(p: { etiqueta: string; valor: number; max: number; alCambiar: (v: number) => void }) {
-  const id = `d-${p.etiqueta.replace(/\W+/g, '-')}`;
-  return (
-    <div className="deslizador">
-      <label htmlFor={id}>{p.etiqueta}</label>
-      <div className="deslizador-fila">
-        <input id={id} type="range" min={0} max={p.max} step={1} value={p.valor} onChange={(e) => p.alCambiar(Number(e.target.value))} />
-        <input
-          type="number"
-          className="entrada numero"
-          aria-label={`${p.etiqueta} (en píxeles)`}
-          min={0}
-          max={p.max}
-          value={p.valor}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            if (Number.isFinite(v)) p.alCambiar(Math.max(0, Math.min(p.max, Math.round(v))));
-          }}
-        />
-        <span className="suave">px</span>
       </div>
     </div>
   );

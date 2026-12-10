@@ -1,22 +1,38 @@
 /**
- * Capturas para el revisor visual: la app en PC y celular, con la vitrina en claro y oscuro.
+ * Capturas para el revisor visual: cada paso del asistente, en PC y celular, claro y oscuro.
  * Quedan en app/capturas/ (no van al repo). Correr con: npm run capturas
  */
-import { test } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 
 const ANCHOS = { pc: { width: 1440, height: 900 }, celular: { width: 390, height: 844 } } as const;
 
-for (const [nombreAncho, viewport] of Object.entries(ANCHOS)) {
+async function capturar(page: Page, nombre: string) {
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `capturas/${nombre}.png`, fullPage: true });
+}
+
+for (const [ancho, viewport] of Object.entries(ANCHOS)) {
   for (const modo of ['claro', 'oscuro'] as const) {
-    test(`captura ${nombreAncho} ${modo}`, async ({ page }) => {
+    test(`pasos ${ancho} ${modo}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ colorScheme: modo === 'oscuro' ? 'dark' : 'light' });
       await page.goto('/');
       await page.getByRole('main').getByRole('button', { name: 'Nuevo tema' }).click();
-      await page.getByRole('button', { name: modo === 'oscuro' ? 'Oscuro' : 'Claro' }).click();
-      if (nombreAncho === 'celular') await page.getByRole('button', { name: 'Celular' }).click();
-      await page.waitForTimeout(300);
-      await page.screenshot({ path: `capturas/app-${nombreAncho}-${modo}.png`, fullPage: true });
+      if (ancho === 'celular') await page.getByRole('button', { name: 'Celular', exact: true }).click();
+
+      await page.getByText('Una app para trabajar').click();
+      await capturar(page, `${ancho}-${modo}-1-contexto`);
+      await page.getByRole('button', { name: 'Seguir' }).click();
+
+      await capturar(page, `${ancho}-${modo}-2-personalidad`);
+      await page.getByRole('button', { name: /Editorial/ }).click();
+      await page.getByRole('button', { name: modo === 'oscuro' ? 'Oscuro' : 'Claro', exact: true }).click();
+      await capturar(page, `${ancho}-${modo}-3-personalidad-elegida`);
+      await page.getByRole('button', { name: 'Seguir' }).click();
+
+      await capturar(page, `${ancho}-${modo}-4-paleta`);
+      await page.getByRole('button', { name: 'Seguir' }).click();
+      await capturar(page, `${ancho}-${modo}-5-forma`);
     });
   }
 }
