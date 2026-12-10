@@ -28,5 +28,16 @@ export const api = {
   crear: (nombre: string) => pedir<Tema>('/temas', { method: 'POST', body: JSON.stringify({ nombre }) }),
   guardar: (tema: Tema) => pedir<Tema>(`/temas/${encodeURIComponent(tema.id)}`, { method: 'PUT', body: JSON.stringify(tema) }),
   duplicar: (id: string) => pedir<Tema>(`/temas/${encodeURIComponent(id)}/duplicar`, { method: 'POST', body: '{}' }),
+  /** Guardado que sobrevive al cierre de la página (keepalive). No espera respuesta. */
+  guardarAlSalir: (tema: Tema) => {
+    const body = JSON.stringify(tema);
+    void fetch(`/api/temas/${encodeURIComponent(tema.id)}`, {
+      method: 'PUT',
+      // keepalive tiene un tope de 64 KB por pedido; un tema pesa ~10 KB, pero si algún día pasa, va sin keepalive.
+      keepalive: body.length < 60_000,
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    }).catch(() => {});
+  },
   papelera: (id: string) => pedir<{ ok: true }>(`/temas/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };

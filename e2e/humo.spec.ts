@@ -8,7 +8,7 @@ async function temaNuevo(page: Page) {
   await expect(page.getByLabel('Nombre del tema')).toHaveValue(/^Tema nuevo( \d+)?$/);
 }
 
-test('recorrer el asistente: contexto → personalidad → paleta → forma', async ({ page }) => {
+test('recorrer el asistente: contexto → personalidad → paleta → letra → forma → sombras → movimiento', async ({ page }) => {
   await temaNuevo(page);
 
   // Contexto
@@ -34,6 +34,14 @@ test('recorrer el asistente: contexto → personalidad → paleta → forma', as
   await expect.poll(() => boton.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toBe(enBrutalista);
   await page.getByRole('button', { name: 'Seguir' }).click();
 
+  // Letra: elegir una combinación cambia la letra de los títulos de la vitrina, y la fuente se descarga de verdad
+  await expect(page.getByRole('heading', { name: 'Letra' })).toBeVisible();
+  await page.getByRole('button', { name: /^Revista/ }).click();
+  const titulo = vitrina(page).locator('h2').first();
+  await expect(titulo).toHaveCSS('font-family', /Fraunces/);
+  await expect.poll(() => vitrina(page).locator('body').evaluate(() => document.fonts.check('16px "Fraunces"'))).toBe(true);
+  await page.getByRole('button', { name: 'Seguir' }).click();
+
   // Forma
   await expect(page.getByRole('heading', { name: 'Forma' })).toBeVisible();
   const tarjeta = vitrina(page).locator('.tarjeta').first();
@@ -44,11 +52,36 @@ test('recorrer el asistente: contexto → personalidad → paleta → forma', as
   // Deshacer vuelve atrás
   await page.getByRole('button', { name: 'Deshacer' }).click();
   await expect(tarjeta).toHaveCSS('border-radius', '0px');
+  await page.getByRole('button', { name: 'Seguir' }).click();
+
+  // Sombras
+  await expect(page.getByRole('heading', { name: 'Sombras' })).toBeVisible();
+  await page.getByRole('button', { name: /^Flotantes/ }).click();
+  await expect(tarjeta).toHaveCSS('box-shadow', /14px/);
+  await page.getByRole('button', { name: 'Seguir' }).click();
+
+  // Movimiento
+  await expect(page.getByRole('heading', { name: 'Movimiento' })).toBeVisible();
+  await page.getByText('Sin animaciones').click();
+  await expect(vitrina(page).locator('.mov-panel')).toHaveCSS('transition-duration', /^0s/);
+  await page.getByText('Lenta', { exact: true }).click();
+  await expect(vitrina(page).locator('.mov-panel')).toHaveCSS('transition-duration', /0\.42s/);
+  await page.getByRole('button', { name: 'Listo' }).click();
 
   // Al volver a abrir el tema, retoma donde quedó y con lo elegido
   await page.reload();
   await page.getByRole('navigation', { name: 'Temas' }).getByRole('button', { name: 'Tema nuevo', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Forma' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Movimiento' })).toBeVisible();
+});
+
+test('las fuentes se sirven con permiso para la vitrina aislada', async ({ request }) => {
+  const hoja = await request.get('/fuentes/catalogo.css');
+  expect(hoja.ok()).toBe(true);
+  const url = /url\((\/fuentes\/variable\/fraunces\/[^)]+)\)/.exec(await hoja.text())![1]!;
+  const archivo = await request.get(url);
+  expect(archivo.headers()['access-control-allow-origin']).toBe('*');
+  expect(archivo.headers()['content-type']).toBe('font/woff2');
+  expect((await request.get('/fuentes/variable/..%2F..%2Fpackage.json/x.woff2')).status()).toBe(404);
 });
 
 test('seguir sin elegir personalidad la saltea y la paleta muestra todos los colores', async ({ page }) => {

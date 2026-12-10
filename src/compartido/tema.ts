@@ -52,7 +52,10 @@ export const USOS = ['trabajo', 'presentar', 'ambos', 'no-se'] as const;
 export const PANTALLAS = ['pc', 'celular', 'ambos'] as const;
 export const DENSIDADES = ['aireada', 'normal', 'densa'] as const;
 export const NEUTROS = ['frio', 'neutro', 'calido', 'tintado'] as const;
-export const PASOS = ['contexto', 'personalidad', 'paleta', 'forma'] as const;
+export const PASOS = ['contexto', 'personalidad', 'paleta', 'tipografia', 'forma', 'profundidad', 'movimiento'] as const;
+export const ESTILOS_SOMBRA = ['ninguna', 'minima', 'suave', 'difusa', 'dura', 'brillo'] as const;
+export const VELOCIDADES = ['instantanea', 'rapida', 'normal', 'lenta'] as const;
+export const CARACTERES = ['suave', 'preciso', 'expresivo', 'rebote', 'mecanico', 'saltos'] as const;
 export type Paso = (typeof PASOS)[number];
 
 /** Lo que el asistente necesita recordar para poder volver a un paso y regenerar (no va al CSS). */
@@ -66,6 +69,10 @@ export const esquemaAsistente = z.object({
     })
     .default({}),
   paleta: z.object({ acento: esquemaColorOklch, neutro: z.enum(NEUTROS) }).optional(),
+  combinacion: z.string().max(40).optional(),
+  escala: z.object({ base: z.number().min(10).max(24), razon: z.number().min(1).max(2) }).optional(),
+  sombra: z.enum(ESTILOS_SOMBRA).optional(),
+  movimiento: z.object({ velocidad: z.enum(VELOCIDADES), caracter: z.enum(CARACTERES) }).optional(),
   personalidadSalteada: z.boolean().default(false),
   pasosHechos: z.array(z.enum(PASOS)).default([]),
 });

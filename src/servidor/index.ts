@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crearAlmacen } from './almacen';
 import { crearApi } from './api';
+import { leerFuentesInstaladas } from './fuentes';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PUERTO = Number(process.env.PUERTO ?? 8795);
@@ -16,6 +17,7 @@ const PRODUCCION = process.env.NODE_ENV === 'production';
 const DATOS = path.resolve(process.env.THEMEX_DATOS ?? path.join(RAIZ, 'datos'));
 
 const almacen = crearAlmacen(DATOS);
+const fuentesInstaladas = leerFuentesInstaladas(RAIZ);
 const api = crearApi(almacen);
 
 const TIPOS: Record<string, string> = {
@@ -48,6 +50,34 @@ async function estatico(req: http.IncomingMessage, res: http.ServerResponse) {
   res.end(cuerpo);
 }
 
+/**
+ * Archivos de fuente (Fontsource, licencias libres) para la app y la vitrina.
+ * /fuentes/<paquete>/<archivo>.woff2 → node_modules/@fontsource(-variable)/<paquete>/files/<archivo>.woff2
+ * Lleva CORS abierto porque la vitrina es un iframe aislado (origen opaco) y los navegadores piden fuentes con CORS.
+ */
+async function fuente(req: http.IncomingMessage, res: http.ServerResponse) {
+  if (new URL(req.url ?? '/', 'http://local').pathname === '/fuentes/catalogo.css') {
+    const { css } = await fuentesInstaladas;
+    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache' });
+    return void res.end(css);
+  }
+  const m = /^\/fuentes\/(variable\/)?([a-z0-9-]+)\/([a-z0-9-]+\.woff2)$/.exec(new URL(req.url ?? '/', 'http://local').pathname);
+  if (!m) return void res.writeHead(404).end();
+  const [, variable, paquete, archivo] = m;
+  const ruta = path.join(RAIZ, 'node_modules', variable ? '@fontsource-variable' : '@fontsource', paquete!, 'files', archivo!);
+  try {
+    const cuerpo = await readFile(ruta);
+    res.writeHead(200, {
+      'Content-Type': 'font/woff2',
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    });
+    res.end(cuerpo);
+  } catch {
+    res.writeHead(404).end();
+  }
+}
+
 async function iniciar() {
   let vite: import('vite').ViteDevServer | undefined;
   if (!PRODUCCION) {
@@ -62,6 +92,8 @@ async function iniciar() {
   const servidor = http.createServer((req, res) => {
     if ((req.url ?? '').startsWith('/api/')) {
       void api(req, res);
+    } else if ((req.url ?? '').startsWith('/fuentes/')) {
+      void fuente(req, res);
     } else if (vite) {
       vite.middlewares(req, res);
     } else {

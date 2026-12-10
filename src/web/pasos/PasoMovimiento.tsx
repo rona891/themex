@@ -1,0 +1,45 @@
+import { aplicarMovimiento, movimientoActual, OPCIONES_CARACTER, OPCIONES_VELOCIDAD } from '../../compartido/movimiento';
+import { Pregunta, type PropsPaso } from './comun';
+
+export function PasoMovimiento({ tema, cambiar, animar }: PropsPaso & { animar: () => void }) {
+  const actual = movimientoActual(tema);
+  const velocidad = actual.velocidad ?? 'normal';
+  const caracter = actual.caracter ?? 'suave';
+  const uso = tema.asistente.contexto.uso;
+
+  const elegir = (v: typeof velocidad, c: typeof caracter) => {
+    cambiar(aplicarMovimiento(tema, v, c));
+    // Al elegir, se muestra cómo queda en la vitrina.
+    setTimeout(animar, 50);
+  };
+
+  return (
+    <div className="paso">
+      <Pregunta
+        titulo="¿Qué tan rápido?"
+        nombre="velocidad"
+        valor={velocidad}
+        alElegir={(v) => elegir(v, caracter)}
+        opciones={OPCIONES_VELOCIDAD.map((o) => ({ valor: o.id, texto: o.nombre, detalle: o.detalle }))}
+      />
+      {velocidad === 'lenta' && uso === 'trabajo' && (
+        <p className="aviso-chico">Para una app de trabajo, lo lento termina cansando.</p>
+      )}
+      {velocidad !== 'instantanea' && (
+        <fieldset className="pregunta">
+          <legend>¿Cómo se mueve?</legend>
+          <div className="fichas" role="group" aria-label="Cómo se mueve">
+            {OPCIONES_CARACTER.map((o) => (
+              <button key={o.id} aria-pressed={caracter === o.id} onClick={() => elegir(velocidad, o.id)}>
+                {o.nombre}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <button className="boton" onClick={animar}>
+        Ver cómo se mueve
+      </button>
+    </div>
+  );
+}

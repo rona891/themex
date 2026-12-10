@@ -5,6 +5,7 @@
 import { aCss, contraste, generarEscala, mejorTextoSobre, type ColorOklch } from './color';
 import type { EstiloSombra, Personalidad } from './personalidades';
 import type { Tema, Token } from './tema';
+import { COMBINACIONES, familiaCss } from './tipografia';
 
 export type Neutro = 'frio' | 'neutro' | 'calido' | 'tintado';
 
@@ -143,6 +144,17 @@ export function sombras(estilo: EstiloSombra, acento: ColorOklch): [Token, Token
   }
 }
 
+/** Cambia el estilo de las sombras (los 3 niveles). Toma el tono del acento del tema. */
+export function aplicarSombra(tema: Tema, estilo: EstiloSombra): Tema {
+  const acento = tema.asistente.paleta?.acento ?? { l: 0.52, c: 0.15, h: 42 };
+  const [s1, s2, s3] = sombras(estilo, acento);
+  return {
+    ...tema,
+    semanticos: { ...tema.semanticos, 'sombra-1': s1, 'sombra-2': s2, 'sombra-3': s3 },
+    asistente: { ...tema.asistente, sombra: estilo },
+  };
+}
+
 /** Aplica una personalidad completa: paleta + letra + forma + sombra + movimiento. */
 export function aplicarPersonalidad(tema: Tema, per: Personalidad): Tema {
   const conPaleta = aplicarPaleta(tema, { acento: per.acento, neutro: per.neutro });
@@ -173,7 +185,13 @@ export function aplicarPersonalidad(tema: Tema, per: Personalidad): Tema {
       'duracion-normal': { tipo: 'duracion', valor: `${per.movimiento.normal}ms` },
       'curva-salida': { tipo: 'curva', valor: per.movimiento.curva },
     },
-    asistente: { ...conPaleta.asistente, personalidadSalteada: false },
+    asistente: {
+      ...conPaleta.asistente,
+      personalidadSalteada: false,
+      sombra: per.sombra,
+      combinacion: COMBINACIONES.find((c) => familiaCss(c.titulos) === per.fuentes.titulos && familiaCss(c.texto) === per.fuentes.texto)?.id,
+      movimiento: undefined,
+    },
   };
 }
 

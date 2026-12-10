@@ -32,7 +32,14 @@ for (const [ancho, viewport] of Object.entries(ANCHOS)) {
 
       await capturar(page, `${ancho}-${modo}-4-paleta`);
       await page.getByRole('button', { name: 'Seguir' }).click();
-      await capturar(page, `${ancho}-${modo}-5-forma`);
+      await page.waitForTimeout(600); // que carguen las letras
+      await capturar(page, `${ancho}-${modo}-5-letra`);
+      await page.getByRole('button', { name: 'Seguir' }).click();
+      await capturar(page, `${ancho}-${modo}-5b-forma`);
+      await page.getByRole('button', { name: 'Seguir' }).click();
+      await capturar(page, `${ancho}-${modo}-5c-sombras`);
+      await page.getByRole('button', { name: 'Seguir' }).click();
+      await capturar(page, `${ancho}-${modo}-5d-movimiento`);
       // La vitrina sola (en la captura de página completa, si queda fuera de pantalla no se pinta).
       await page.locator('iframe[title="Vitrina del tema"]').scrollIntoViewIfNeeded();
       await page.locator('.vitrina-marco').screenshot({ path: `capturas/${ancho}-${modo}-6-vitrina.png` });

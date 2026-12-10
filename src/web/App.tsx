@@ -10,6 +10,9 @@ import { PasoContexto } from './pasos/PasoContexto';
 import { PasoPersonalidad } from './pasos/PasoPersonalidad';
 import { PasoPaleta } from './pasos/PasoPaleta';
 import { PasoForma } from './pasos/PasoForma';
+import { PasoTipografia } from './pasos/PasoTipografia';
+import { PasoProfundidad } from './pasos/PasoProfundidad';
+import { PasoMovimiento } from './pasos/PasoMovimiento';
 
 type EstadoGuardado = 'guardado' | 'guardando' | 'pendiente' | { error: string };
 
@@ -110,7 +113,10 @@ const PASOS_INFO: Record<Paso, { titulo: string; ayuda: string }> = {
   contexto: { titulo: 'Contexto', ayuda: 'Contanos un poco de la app, así te mostramos lo que más le va.' },
   personalidad: { titulo: 'Personalidad', ayuda: 'Elegí el estilo que más se parezca a lo que imaginás. Después se ajusta todo.' },
   paleta: { titulo: 'Paleta', ayuda: 'El color principal y los grises. El modo oscuro se arma solo.' },
+  tipografia: { titulo: 'Letra', ayuda: 'La letra de los títulos, del texto y de los números, y qué tan grande.' },
   forma: { titulo: 'Forma', ayuda: 'Qué tan redondeadas son las esquinas y qué tan marcados los bordes.' },
+  profundidad: { titulo: 'Sombras', ayuda: 'Cómo se separan las cosas del fondo.' },
+  movimiento: { titulo: 'Movimiento', ayuda: 'Qué tan rápido y de qué manera aparecen las cosas.' },
 };
 
 function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }) {
@@ -122,8 +128,9 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
   });
   const [ancho, setAncho] = useState<Ancho>('pc');
+  const [pulsoAnimar, setPulsoAnimar] = useState(0);
   const [guardado, setGuardado] = useState<EstadoGuardado>('guardado');
-  const [paso, setPaso] = useState<Paso>(() => PASOS.find((p) => !inicial.asistente.pasosHechos.includes(p)) ?? 'forma');
+  const [paso, setPaso] = useState<Paso>(() => PASOS.find((p) => !inicial.asistente.pasosHechos.includes(p)) ?? PASOS[PASOS.length - 1]!);
   const ultimoGuardado = useRef(inicial);
   const cuerpoPaso = useRef<HTMLDivElement>(null);
 
@@ -155,6 +162,23 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
     }, 500);
     return () => clearTimeout(t);
   }, [tema, alGuardar]);
+
+  // Si queda algo sin guardar al cerrar la pestaña, recargar o abrir otro tema, se manda igual (nada se pierde).
+  const temaActual = useRef(tema);
+  temaActual.current = tema;
+  useEffect(() => {
+    const guardarYa = () => {
+      if (temaActual.current !== ultimoGuardado.current) {
+        api.guardarAlSalir(temaActual.current);
+        ultimoGuardado.current = temaActual.current;
+      }
+    };
+    window.addEventListener('pagehide', guardarYa);
+    return () => {
+      window.removeEventListener('pagehide', guardarYa);
+      guardarYa(); // al cambiar de tema
+    };
+  }, []);
 
   // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (fuera de los campos de texto, que tienen su propio deshacer).
   useEffect(() => {
@@ -245,7 +269,10 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
             {paso === 'contexto' && <PasoContexto {...props} />}
             {paso === 'personalidad' && <PasoPersonalidad {...props} />}
             {paso === 'paleta' && <PasoPaleta {...props} />}
+            {paso === 'tipografia' && <PasoTipografia {...props} />}
             {paso === 'forma' && <PasoForma {...props} />}
+            {paso === 'profundidad' && <PasoProfundidad {...props} />}
+            {paso === 'movimiento' && <PasoMovimiento {...props} animar={() => setPulsoAnimar((n) => n + 1)} />}
           </div>
           <footer className="paso-pie">
             <button className="boton principal" onClick={seguir}>
@@ -280,7 +307,7 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
               alCambiar={setAncho}
             />
           </div>
-          <Vitrina css={css} modo={modo} ancho={ancho} />
+          <Vitrina css={css} modo={modo} ancho={ancho} pulsoAnimar={pulsoAnimar} />
         </section>
       </div>
     </div>

@@ -61,6 +61,15 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos
   border-left: 3px solid var(--exito); border-radius: var(--radio-control); box-shadow: var(--sombra-2);
 }
 
+/* Movimiento: el panel entra con la duración y la curva del tema. */
+.mov-escenario { overflow: hidden; padding: var(--espacio-2); }
+.mov-panel {
+  transition: transform var(--duracion-normal) var(--curva-salida), opacity var(--duracion-normal) var(--curva-salida);
+  transform: translateY(16px); opacity: 0;
+}
+.mov-escenario.activo .mov-panel { transform: none; opacity: 1; }
+.mov-escenario .boton { transition-duration: var(--duracion-rapida); }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 `;
 
@@ -126,6 +135,13 @@ export const HTML_VITRINA = `
     </div>
   </section>
 
+  <section data-componente="movimiento">
+    <h2>Movimiento</h2>
+    <div class="mov-escenario activo">
+      <div class="tarjeta mov-panel"><h3>Panel que aparece</h3><p class="muestra">Así entran los menús, avisos y ventanas.</p></div>
+    </div>
+  </section>
+
   <section data-componente="aviso">
     <h2>Aviso</h2>
     <div class="aviso-toast" role="status">Guardado. <button class="boton">Deshacer</button></div>
@@ -133,7 +149,10 @@ export const HTML_VITRINA = `
 </main>`;
 
 /** Documento completo de la vitrina, con el CSS de tokens que se le pase. */
-export function documentoVitrina(cssTokens: string, opciones: { modo?: 'claro' | 'oscuro'; script?: string } = {}): string {
+export function documentoVitrina(
+  cssTokens: string,
+  opciones: { modo?: 'claro' | 'oscuro'; script?: string; hojaFuentes?: string } = {},
+): string {
   const modo = opciones.modo ? ` data-modo="${opciones.modo}"` : '';
   return `<!DOCTYPE html>
 <html lang="es"${modo}>
@@ -141,6 +160,7 @@ export function documentoVitrina(cssTokens: string, opciones: { modo?: 'claro' |
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vitrina del tema</title>
+${opciones.hojaFuentes ? `<link rel="stylesheet" href="${opciones.hojaFuentes}">` : ''}
 <style id="tokens">${cssTokens}</style>
 <style>${CSS_COMPONENTES}${CSS_PAGINA_VITRINA}</style>
 </head>

@@ -11,20 +11,31 @@ window.addEventListener('message', (e) => {
   const m = e.data || {};
   if (m.tipo === 'tokens') document.getElementById('tokens').textContent = m.css;
   if (m.tipo === 'modo') document.documentElement.setAttribute('data-modo', m.modo);
+  if (m.tipo === 'animar') {
+    document.querySelectorAll('.mov-escenario').forEach((el) => {
+      el.scrollIntoView({ block: 'center' });
+      const panel = el.querySelector('.mov-panel');
+      el.classList.remove('activo');
+      panel.style.transition = 'none';
+      void panel.offsetWidth;
+      panel.style.transition = '';
+      requestAnimationFrame(() => el.classList.add('activo'));
+    });
+  }
 });
 parent.postMessage({ tipo: 'vitrina-lista' }, '*');
 `;
 
 export type Ancho = 'pc' | 'celular';
 
-export function Vitrina({ css, modo, ancho }: { css: string; modo: 'claro' | 'oscuro'; ancho: Ancho }) {
+export function Vitrina({ css, modo, ancho, pulsoAnimar = 0 }: { css: string; modo: 'claro' | 'oscuro'; ancho: Ancho; pulsoAnimar?: number }) {
   const marco = useRef<HTMLIFrameElement>(null);
   const ultimo = useRef({ css, modo });
   ultimo.current = { css, modo };
 
   // El documento se arma con el CSS del primer render y no cambia más (por eso las dependencias vacías).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const srcDoc = useMemo(() => documentoVitrina(css, { modo, script: SCRIPT_RECEPTOR }), []);
+  const srcDoc = useMemo(() => documentoVitrina(css, { modo, script: SCRIPT_RECEPTOR, hojaFuentes: '/fuentes/catalogo.css' }), []);
 
   const enviar = () => {
     const w = marco.current?.contentWindow;
@@ -34,6 +45,11 @@ export function Vitrina({ css, modo, ancho }: { css: string; modo: 'claro' | 'os
   };
 
   useEffect(enviar, [css, modo]);
+
+  // Cada vez que cambia el pulso, la vitrina vuelve a mostrar la animación.
+  useEffect(() => {
+    if (pulsoAnimar) marco.current?.contentWindow?.postMessage({ tipo: 'animar' }, '*');
+  }, [pulsoAnimar]);
 
   useEffect(() => {
     const alRecibir = (e: MessageEvent) => {
