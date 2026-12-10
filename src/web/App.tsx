@@ -221,9 +221,10 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
 
   // Lo que llega de la vitrina se revisa antes de usarlo (componente y propiedad conocidos, números finitos).
   const alArrastrar = useCallback(
-    (m: MensajeManija) => {
+    (crudo: MensajeManija) => {
       // Se vuelve a revisar acá (además de en la Vitrina): nada que venga del iframe se aplica sin validar.
-      if (!validarMensajeManija(m)) return;
+      const m = validarMensajeManija(crudo);
+      if (!m) return;
       h.cambiar(aplicarAjuste(temaRef.current, m.componente, m.prop, m.valor, alcanceRef.current), `manija.${m.componente}.${m.prop}.${alcanceRef.current}`);
     },
     [h.cambiar],
