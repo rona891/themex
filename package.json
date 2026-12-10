@@ -1,0 +1,36 @@
+{
+  "name": "themex",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Diseñá el tema visual completo de tu app, paso a paso, y exportalo para que tu IA lo respete.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch --ignore ./src/web --ignore ./datos src/servidor/index.ts",
+    "build": "tsc && vite build",
+    "start": "cross-env NODE_ENV=production tsx src/servidor/index.ts",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "capturas": "playwright test --project=capturas"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "cross-env": "^10.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

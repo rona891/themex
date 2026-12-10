@@ -1,0 +1,12 @@
+node_modules/
+dist/
+datos/
+capturas/
+e2e/.datos/
+e2e/.resultados/
+playwright-report/
+*.tmp
+.env
+.env.*
+!.env.example
+*.log
