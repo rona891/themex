@@ -21,6 +21,9 @@ export const SCRIPT_MANIJAS = `
       background: #fff; border: 2px solid \${AZUL}; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / .35);
       touch-action: none; cursor: grab; padding: 0;
     }
+    /* Área de toque más grande que el punto: 28px con mouse, 44px con el dedo. */
+    .manija::before { content: ''; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); border-radius: 50%; }
+    @media (pointer: coarse) { .manija::before { width: 44px; height: 44px; } }
     .manija:hover, .manija:focus-visible, .manija.activa { background: \${AZUL}; outline: none; }
     .manija.activa { cursor: grabbing; }
     .manija[data-prop="relleno"] { width: 8px; height: 22px; margin: -11px 0 0 -4px; border-radius: 4px; cursor: ew-resize; }
@@ -90,6 +93,7 @@ export const SCRIPT_MANIJAS = `
     const el = elegido();
     if (!el) return;
     el.setAttribute('data-elegido', '');
+    el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     if ('relleno' in estado.elegido.valores) {
       const g = document.createElement('div');
       g.className = 'relleno-guia';

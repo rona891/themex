@@ -74,7 +74,7 @@ export function PanelAjustes({ tema, cambiar, elegido, alcance, ponerAlcance }: 
           </button>
         </div>
       </div>
-      {comparten.length > 0 && <p className="chico suave">Con «Todo el tema», lo que cambies acá también cambia en {comparten.join(', ')}.</p>}
+      {comparten.length > 0 && <p className="chico suave">También cambia en {comparten.join(', ')}.</p>}
       <div className="panel-ajustes-grilla">
         {props
           .filter((p): p is Exclude<Propiedad, 'sombra'> => p !== 'sombra')

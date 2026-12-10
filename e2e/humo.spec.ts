@@ -119,6 +119,8 @@ test('la API rechaza pedidos de otros sitios', async ({ request }) => {
 });
 
 test('manijas: arrastrar la esquina de una tarjeta, solo en tarjetas o en todo el tema, y deshacer', async ({ page }) => {
+  // Sin desplazamiento suave: la manija tiene que estar quieta para agarrarla.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await temaNuevo(page);
   const v = vitrina(page);
   const tarjeta = v.locator('[data-componente="tarjeta"] .tarjeta');
