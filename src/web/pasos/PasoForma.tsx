@@ -56,7 +56,6 @@ function Deslizador(p: { etiqueta: string; valor: number; max: number; alCambiar
             if (Number.isFinite(v)) p.alCambiar(Math.max(0, Math.min(p.max, Math.round(v))));
           }}
         />
-        <span className="suave">px</span>
       </div>
     </div>
   );

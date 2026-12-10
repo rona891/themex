@@ -6,6 +6,7 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promise
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ID_TEMA, idDesdeNombre, validarTema, type Tema } from '../compartido/tema';
+import { completarTema } from '../compartido/migrar';
 
 export class ErrorAlmacen extends Error {
   constructor(
@@ -48,7 +49,7 @@ export function crearAlmacen(carpetaDatos: string) {
     }
     const r = validarTema(datos);
     if (!r.ok) throw new ErrorAlmacen('El archivo del tema no es válido', 'invalido', r.errores);
-    return r.tema;
+    return completarTema(r.tema);
   }
 
   /** Escritura atómica: primero a un archivo temporal y después se renombra. Un corte no deja el tema a medias. */

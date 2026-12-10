@@ -72,7 +72,7 @@ export function crearTemaSemilla(nombre = 'Tema nuevo', ahora = new Date()): Tem
       ],
       prohibidos: ['Emojis como íconos.', 'Gradientes violeta o índigo.', 'Fuentes que no estén en el tema.'],
     },
-    asistente: { contexto: {}, personalidadSalteada: false, pasosHechos: [] },
+    asistente: { contexto: { uso: 'no-se', pantalla: 'ambos', densidad: 'normal' }, personalidadSalteada: false, pasosHechos: [] },
   };
   return aplicarPaleta(base, PALETA_SEMILLA);
 }

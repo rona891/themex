@@ -116,7 +116,11 @@ const PASOS_INFO: Record<Paso, { titulo: string; ayuda: string }> = {
 function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }) {
   const h = useHistorial(inicial);
   const tema = h.valor;
-  const [modo, setModo] = useState<'claro' | 'oscuro'>(() => (buscarPersonalidad(inicial.personalidad)?.oscuroPorDefecto ? 'oscuro' : 'claro'));
+  const [modo, setModo] = useState<'claro' | 'oscuro'>(() => {
+    const per = buscarPersonalidad(inicial.personalidad);
+    if (per) return per.oscuroPorDefecto ? 'oscuro' : 'claro';
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+  });
   const [ancho, setAncho] = useState<Ancho>('pc');
   const [guardado, setGuardado] = useState<EstadoGuardado>('guardado');
   const [paso, setPaso] = useState<Paso>(() => PASOS.find((p) => !inicial.asistente.pasosHechos.includes(p)) ?? 'forma');
@@ -173,7 +177,11 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
   /** Marca el paso como hecho y pasa al siguiente (regla: avanza sola, un solo botón principal). */
   const seguir = () => {
     const hechos = tema.asistente.pasosHechos.includes(paso) ? tema.asistente.pasosHechos : [...tema.asistente.pasosHechos, paso];
-    if (hechos !== tema.asistente.pasosHechos) h.cambiar({ ...tema, asistente: { ...tema.asistente, pasosHechos: hechos } });
+    // Seguir sin elegir personalidad = saltearla (un solo camino para lo mismo).
+    const salteada = paso === 'personalidad' ? !tema.personalidad : tema.asistente.personalidadSalteada;
+    if (hechos !== tema.asistente.pasosHechos || salteada !== tema.asistente.personalidadSalteada) {
+      h.cambiar({ ...tema, asistente: { ...tema.asistente, pasosHechos: hechos, personalidadSalteada: salteada } });
+    }
     const siguiente = PASOS[PASOS.indexOf(paso) + 1];
     if (siguiente) irA(siguiente);
   };
@@ -235,16 +243,16 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
             <h2>{PASOS_INFO[paso].titulo}</h2>
             <p className="suave paso-ayuda">{PASOS_INFO[paso].ayuda}</p>
             {paso === 'contexto' && <PasoContexto {...props} />}
-            {paso === 'personalidad' && <PasoPersonalidad {...props} seguir={seguir} />}
+            {paso === 'personalidad' && <PasoPersonalidad {...props} />}
             {paso === 'paleta' && <PasoPaleta {...props} />}
             {paso === 'forma' && <PasoForma {...props} />}
           </div>
           <footer className="paso-pie">
-            <button className="boton principal" onClick={seguir} disabled={ultimo && tema.asistente.pasosHechos.includes(paso)}>
-              {ultimo ? 'Listo' : 'Seguir'}
+            <button className="boton principal" onClick={seguir}>
+              {ultimo ? 'Listo' : paso === 'personalidad' && !tema.personalidad ? 'Seguir sin elegir' : 'Seguir'}
             </button>
             {PASOS.indexOf(paso) > 0 && (
-              <button className="boton" onClick={() => irA(PASOS[PASOS.indexOf(paso) - 1]!)}>
+              <button className="enlace" onClick={() => irA(PASOS[PASOS.indexOf(paso) - 1]!)}>
                 Volver
               </button>
             )}

@@ -71,6 +71,8 @@ describe('alias y CSS', () => {
     expect(css).toMatch(/\[data-modo="oscuro"\] \{[^}]*--p-gris-12: oklch\(/);
     expect(css).toMatch(/\[data-modo="oscuro"\] \{[^}]*--fondo: var\(--p-gris-1\);/);
     expect(css).toContain('prefers-color-scheme: dark');
+    expect(css).toMatch(/:root \{\n {2}color-scheme: light;/);
+    expect(css).toMatch(/\[data-modo="oscuro"\] \{\n {2}color-scheme: dark;/);
   });
 
   it('los tokens de componente salen con el prefijo del componente', () => {

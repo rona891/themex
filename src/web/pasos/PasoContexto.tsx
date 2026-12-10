@@ -24,7 +24,7 @@ export function PasoContexto({ tema, cambiar }: PropsPaso) {
       <Pregunta
         titulo="¿Para qué es?"
         nombre="uso"
-        valor={ctx.uso}
+        valor={ctx.uso ?? 'no-se'}
         alElegir={(uso) => cambiar(conContexto({ uso }))}
         opciones={[
           { valor: 'trabajo', texto: 'Una app para trabajar', detalle: 'Se usa seguido, muchas horas' },
@@ -36,7 +36,7 @@ export function PasoContexto({ tema, cambiar }: PropsPaso) {
       <Pregunta
         titulo="¿Dónde se va a usar más?"
         nombre="pantalla"
-        valor={ctx.pantalla}
+        valor={ctx.pantalla ?? 'ambos'}
         alElegir={(pantalla) => cambiar(conContexto({ pantalla }))}
         opciones={[
           { valor: 'pc', texto: 'En la computadora' },
@@ -47,7 +47,7 @@ export function PasoContexto({ tema, cambiar }: PropsPaso) {
       <Pregunta
         titulo="¿Cuánta información muestra a la vez?"
         nombre="densidad"
-        valor={ctx.densidad}
+        valor={ctx.densidad ?? 'normal'}
         alElegir={(d: Densidad) => cambiar(aplicarDensidad(tema, d))}
         opciones={[
           { valor: 'aireada', texto: 'Poca, con mucho aire' },

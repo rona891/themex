@@ -5,7 +5,7 @@ const vitrina = (page: Page) => page.frameLocator('iframe[title="Vitrina del tem
 async function temaNuevo(page: Page) {
   await page.goto('/');
   await page.getByRole('main').getByRole('button', { name: 'Nuevo tema' }).click();
-  await expect(page.getByLabel('Nombre del tema')).toHaveValue('Tema nuevo');
+  await expect(page.getByLabel('Nombre del tema')).toHaveValue(/^Tema nuevo( \d+)?$/);
 }
 
 test('recorrer el asistente: contexto → personalidad → paleta → forma', async ({ page }) => {
@@ -47,16 +47,28 @@ test('recorrer el asistente: contexto → personalidad → paleta → forma', as
 
   // Al volver a abrir el tema, retoma donde quedó y con lo elegido
   await page.reload();
-  await page.getByRole('navigation', { name: 'Temas' }).getByRole('button', { name: 'Tema nuevo' }).first().click();
+  await page.getByRole('navigation', { name: 'Temas' }).getByRole('button', { name: 'Tema nuevo', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Forma' })).toBeVisible();
 });
 
-test('saltear la personalidad muestra todos los colores en la paleta', async ({ page }) => {
+test('seguir sin elegir personalidad la saltea y la paleta muestra todos los colores', async ({ page }) => {
   await temaNuevo(page);
   await page.getByRole('button', { name: 'Seguir' }).click();
-  await page.getByRole('button', { name: 'Saltear este paso' }).click();
+  await page.getByRole('button', { name: 'Seguir sin elegir' }).click();
   await expect(page.getByRole('heading', { name: 'Paleta' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Opción \d+$/ })).toHaveCount(11);
+});
+
+test('los temas nuevos no repiten nombre', async ({ page }) => {
+  await temaNuevo(page);
+  await page.getByRole('complementary').getByRole('button', { name: 'Nuevo tema' }).click();
+  await expect(page.getByLabel('Nombre del tema')).toHaveValue(/^Tema nuevo \d+$/);
+});
+
+test('en oscuro, los controles nativos de themex se pintan oscuros', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await temaNuevo(page);
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
 });
 
 test('modo oscuro cambia el fondo de la vitrina', async ({ page }) => {

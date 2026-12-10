@@ -16,7 +16,7 @@ export function aplicarConMarca(tema: Tema, per: Personalidad): Tema {
   return marca ? aplicarPaleta(t, { acento: marca, neutro: per.neutro }) : t;
 }
 
-export function PasoPersonalidad({ tema, cambiar, ponerModo, seguir }: PropsPaso & { seguir: () => void }) {
+export function PasoPersonalidad({ tema, cambiar, ponerModo }: PropsPaso) {
   const uso = tema.asistente.contexto.uso;
 
   // Primero las que mejor van con lo que contestó en Contexto.
@@ -43,11 +43,6 @@ export function PasoPersonalidad({ tema, cambiar, ponerModo, seguir }: PropsPaso
     ponerModo(p.oscuroPorDefecto ? 'oscuro' : 'claro');
   };
 
-  const saltear = () => {
-    cambiar({ ...tema, personalidad: null, asistente: { ...tema.asistente, personalidadSalteada: true } });
-    seguir();
-  };
-
   return (
     <div className="paso">
       {grupos.map((g) => (
@@ -62,6 +57,7 @@ export function PasoPersonalidad({ tema, cambiar, ponerModo, seguir }: PropsPaso
                 onClick={() => elegir(p)}
               >
                 <Muestra vars={muestras[p.id]!} />
+                {tema.personalidad === p.id && <span className="marca-elegida" aria-hidden="true">✓</span>}
                 <span className="tarjeta-personalidad-nombre">{p.nombre}</span>
                 <span className="tarjeta-personalidad-desc">{p.descripcion}</span>
               </button>
@@ -69,9 +65,6 @@ export function PasoPersonalidad({ tema, cambiar, ponerModo, seguir }: PropsPaso
           </div>
         </section>
       ))}
-      <button className="enlace" onClick={saltear}>
-        Saltear este paso
-      </button>
     </div>
   );
 }

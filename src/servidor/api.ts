@@ -61,6 +61,13 @@ function origenPermitido(req: IncomingMessage): boolean {
   }
 }
 
+/** "Tema nuevo", y si ya existe, "Tema nuevo 2", "Tema nuevo 3"… (para que se distingan en la lista). */
+async function nombreLibre(almacen: Almacen, nombre: string): Promise<string> {
+  const usados = new Set((await almacen.listar()).temas.map((t) => t.nombre));
+  if (!usados.has(nombre)) return nombre;
+  for (let n = 2; ; n++) if (!usados.has(`${nombre} ${n}`)) return `${nombre} ${n}`;
+}
+
 export function crearApi(almacen: Almacen) {
   return async function manejar(req: IncomingMessage, res: ServerResponse): Promise<void> {
     try {
@@ -79,8 +86,8 @@ export function crearApi(almacen: Almacen) {
           if (metodo === 'GET') return responder(res, 200, await almacen.listar());
           if (metodo === 'POST') {
             const cuerpo = (await leerCuerpo(req)) as { nombre?: unknown };
-            const nombre = typeof cuerpo.nombre === 'string' && cuerpo.nombre.trim() ? cuerpo.nombre.trim().slice(0, 80) : 'Tema nuevo';
-            return responder(res, 201, await almacen.guardar(crearTemaSemilla(nombre)));
+            const pedido = typeof cuerpo.nombre === 'string' && cuerpo.nombre.trim() ? cuerpo.nombre.trim().slice(0, 74) : 'Tema nuevo';
+            return responder(res, 201, await almacen.guardar(crearTemaSemilla(await nombreLibre(almacen, pedido))));
           }
         } else if (!accion) {
           if (metodo === 'GET') return responder(res, 200, await almacen.leer(id));

@@ -127,9 +127,10 @@ export function generarCssTokens(tema: Tema): string {
     for (const [n, t] of Object.entries(tokens)) agregar(variableCss('componentes', n, comp), t);
   }
 
-  let css = `/* Tema «${tema.nombre.replace(/\*\/|[<>]/g, ' ')}» · generado por themex */\n:root {\n${claro.join('\n')}\n}\n`;
+  // color-scheme: así los controles nativos (radios, deslizadores, barras de scroll) se pintan del modo correcto.
+  let css = `/* Tema «${tema.nombre.replace(/\*\/|[<>]/g, ' ')}» · generado por themex */\n:root {\n  color-scheme: light;\n${claro.join('\n')}\n}\n`;
   if (oscuro.length) {
-    const bloque = oscuro.join('\n');
+    const bloque = ['  color-scheme: dark;', ...oscuro].join('\n');
     css += `\n[data-modo="oscuro"] {\n${bloque}\n}\n`;
     css += `\n@media (prefers-color-scheme: dark) {\n  :root:not([data-modo="claro"]) {\n${bloque.replace(/^/gm, '  ')}\n  }\n}\n`;
   }

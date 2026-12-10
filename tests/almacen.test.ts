@@ -93,3 +93,22 @@ describe('historial', () => {
     expect(s.futuro).toEqual([]);
   });
 });
+
+describe('temas de versiones anteriores', () => {
+  it('al leerlo se completan los valores nuevos sin tocar los del usuario', async () => {
+    const { completarTema } = await import('../src/compartido/migrar');
+    const { revisarAlias } = await import('../src/compartido/tokens');
+    const t = crearTemaSemilla('Viejo');
+    delete t.semanticos['peso-titulos'];
+    delete t.semanticos['acento-hover'];
+    delete t.primitivos['acento-10'];
+    t.semanticos['radio-control'] = { tipo: 'dimension', valor: '11px' };
+    await almacen.guardar(t);
+    const leido = await almacen.leer(t.id);
+    expect(leido.semanticos['peso-titulos']).toBeDefined();
+    expect(leido.semanticos['acento-hover']).toBeDefined();
+    expect(revisarAlias(leido)).toEqual([]);
+    expect(leido.semanticos['radio-control']!.valor).toBe('11px');
+    expect(completarTema(leido)).toBe(leido); // si no falta nada, devuelve el mismo
+  });
+});
