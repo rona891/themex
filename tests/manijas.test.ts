@@ -7,6 +7,7 @@ import {
   partesDeSombra,
   quitarPropio,
   sombraActual,
+  validarMensajeManija,
   valorActual,
 } from '../src/compartido/manijas';
 import { completarTema } from '../src/compartido/migrar';
@@ -95,5 +96,33 @@ describe('manijas', () => {
     const viejo = semilla();
     delete viejo.semanticos['relleno-contenedor'];
     expect(completarTema(viejo).semanticos['relleno-contenedor']!.valor).toBe('{semanticos.espacio-5}');
+  });
+
+  it('nombres trampa (constructor, __proto__, toString) no cambian nada', () => {
+    const t = semilla();
+    for (const prop of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+      expect(aplicarAjuste(t, 'tarjeta', prop as never, 5, 'tema'), prop).toBe(t);
+      expect(aplicarAjuste(t, 'tarjeta', prop as never, 5, 'componente'), prop).toBe(t);
+      expect(validarMensajeManija({ componente: 'tarjeta', prop, valor: 5, fin: true }), prop).toBeNull();
+    }
+    expect(validarMensajeManija({ componente: '__proto__', prop: 'radio', valor: 5 })).toBeNull();
+  });
+
+  it('el mensaje de la vitrina se valida entero', () => {
+    expect(validarMensajeManija({ componente: 'tarjeta', prop: 'radio', valor: 8, fin: true })).toEqual({ componente: 'tarjeta', prop: 'radio', valor: 8, fin: true });
+    expect(validarMensajeManija({ componente: 'tarjeta', prop: 'radio', valor: '8px; color: red' })).toBeNull();
+    expect(validarMensajeManija({ componente: 'tarjeta', prop: 'radio', valor: Number.NaN })).toBeNull();
+    expect(validarMensajeManija({ componente: 'aviso', prop: 'relleno', valor: 4 })).toBeNull();
+    expect(validarMensajeManija({ componente: 'modal', prop: 'sombra', valor: { x: 1, y: 2, desenfoque: 3 } })).toBeNull();
+    // Se queda solo con los campos conocidos de la sombra
+    const m = validarMensajeManija({ componente: 'modal', prop: 'sombra', valor: { x: 1, y: 2, desenfoque: 3, intensidad: 4, extra: '}' } });
+    expect(m?.valor).toEqual({ x: 1, y: 2, desenfoque: 3, intensidad: 4 });
+    expect(validarMensajeManija(null)).toBeNull();
+  });
+
+  it('el CSS nunca sale con un nombre de token inválido', () => {
+    const t = semilla();
+    const roto = { ...t, semanticos: { ...t.semanticos, 'x;} body{color:red': { tipo: 'color' as const, valor: 'red' } } };
+    expect(() => generarCssTokens(roto)).toThrow(/Nombre de token inválido/);
   });
 });

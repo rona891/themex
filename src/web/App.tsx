@@ -7,7 +7,7 @@ import { api, ErrorApi } from './api';
 import { useHistorial } from './historial';
 import { Vitrina, type Ancho, type EstadoManijas, type MensajeManija } from './Vitrina';
 import { PanelAjustes } from './PanelAjustes';
-import { AJUSTABLES, aplicarAjuste, buscarAjustable, datosManijas, RANGOS_SOMBRA, type Alcance } from '../compartido/manijas';
+import { AJUSTABLES, aplicarAjuste, buscarAjustable, datosManijas, validarMensajeManija, type Alcance } from '../compartido/manijas';
 import { PasoContexto } from './pasos/PasoContexto';
 import { PasoPersonalidad } from './pasos/PasoPersonalidad';
 import { PasoPaleta } from './pasos/PasoPaleta';
@@ -222,14 +222,8 @@ function Editor({ inicial, alGuardar }: { inicial: Tema; alGuardar: () => void }
   // Lo que llega de la vitrina se revisa antes de usarlo (componente y propiedad conocidos, números finitos).
   const alArrastrar = useCallback(
     (m: MensajeManija) => {
-      const aj = buscarAjustable(m.componente);
-      if (!aj || !(m.prop in aj.props)) return;
-      const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-      const valido =
-        m.prop === 'sombra'
-          ? typeof m.valor === 'object' && m.valor !== null && Object.keys(RANGOS_SOMBRA).every((k) => finito((m.valor as unknown as Record<string, unknown>)[k]))
-          : finito(m.valor);
-      if (!valido) return;
+      // Se vuelve a revisar acá (además de en la Vitrina): nada que venga del iframe se aplica sin validar.
+      if (!validarMensajeManija(m)) return;
       h.cambiar(aplicarAjuste(temaRef.current, m.componente, m.prop, m.valor, alcanceRef.current), `manija.${m.componente}.${m.prop}.${alcanceRef.current}`);
     },
     [h.cambiar],

@@ -10,7 +10,9 @@
 import type { Tema, Token } from './tema';
 import { resolver } from './tokens';
 
-export type Propiedad = 'radio' | 'borde' | 'relleno' | 'sombra' | 'texto';
+export const PROPIEDADES = ['radio', 'borde', 'relleno', 'sombra', 'texto'] as const;
+export type Propiedad = (typeof PROPIEDADES)[number];
+const esPropiedad = (v: unknown): v is Propiedad => typeof v === 'string' && (PROPIEDADES as readonly string[]).includes(v);
 export type Alcance = 'tema' | 'componente';
 
 export interface Ajustable {
@@ -33,6 +35,49 @@ export const AJUSTABLES: Ajustable[] = [
 ];
 
 export const buscarAjustable = (componente: string) => AJUSTABLES.find((a) => a.componente === componente);
+
+/**
+ * Token general que gobierna esa propiedad en ese componente, o null.
+ * Solo propiedades de la lista cerrada y propias del objeto (nunca 'constructor', '__proto__'…: vienen de un iframe).
+ */
+export function tokenGeneral(componente: string, prop: unknown): string | null {
+  const aj = buscarAjustable(componente);
+  if (!aj || !esPropiedad(prop) || !Object.hasOwn(aj.props, prop)) return null;
+  return aj.props[prop] ?? null;
+}
+
+/** Ajuste propio del componente en el tema, solo si existe de verdad (sin mirar la cadena de prototipos). */
+function propioDe(tema: Tema, componente: string, prop: Propiedad): Token | undefined {
+  const c = Object.hasOwn(tema.componentes, componente) ? tema.componentes[componente] : undefined;
+  return c && Object.hasOwn(c, prop) ? c[prop] : undefined;
+}
+
+export interface MensajeManija {
+  componente: string;
+  prop: Propiedad;
+  valor: number | PartesSombra;
+  fin: boolean;
+}
+
+/** Revisa un mensaje que llega de la vitrina. Devuelve null si algo no cierra (nada se aplica). */
+export function validarMensajeManija(d: unknown): MensajeManija | null {
+  if (typeof d !== 'object' || d === null) return null;
+  const m = d as Record<string, unknown>;
+  if (typeof m.componente !== 'string' || tokenGeneral(m.componente, m.prop) === null) return null;
+  const prop = m.prop as Propiedad;
+  const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  let valor: number | PartesSombra;
+  if (prop === 'sombra') {
+    if (typeof m.valor !== 'object' || m.valor === null) return null;
+    const v = m.valor as Record<string, unknown>;
+    if (!finito(v.x) || !finito(v.y) || !finito(v.desenfoque) || !finito(v.intensidad)) return null;
+    valor = { x: v.x, y: v.y, desenfoque: v.desenfoque, intensidad: v.intensidad };
+  } else {
+    if (!finito(m.valor)) return null;
+    valor = m.valor;
+  }
+  return { componente: m.componente, prop, valor, fin: m.fin === true };
+}
 
 /** Límites y nombres de los ajustes de un solo número (en px). */
 export const RANGOS: Record<Exclude<Propiedad, 'sombra'>, { nombre: string; min: number; max: number }> = {
@@ -93,10 +138,10 @@ export function sombraDesdePartes(p: PartesSombra, tono: number): Token {
 
 /** Valor actual de un ajuste para un componente, y si es propio del componente o viene del tema. */
 export function valorActual(tema: Tema, componente: string, prop: Propiedad): { valor: string; propio: boolean } {
-  const propio = tema.componentes[componente]?.[prop];
+  const propio = propioDe(tema, componente, prop);
   if (propio) return { valor: propio.valor, propio: true };
-  const global = buscarAjustable(componente)?.props[prop];
-  if (!global || !tema.semanticos[global]) return { valor: '0px', propio: false };
+  const global = tokenGeneral(componente, prop);
+  if (!global || !Object.hasOwn(tema.semanticos, global)) return { valor: '0px', propio: false };
   return { valor: resolver(tema, 'semanticos', global), propio: false };
 }
 
@@ -116,9 +161,8 @@ export function aplicarAjuste(
   valor: number | PartesSombra,
   alcance: Alcance,
 ): Tema {
-  const aj = buscarAjustable(componente);
-  const global = aj?.props[prop];
-  if (!aj || !global) return tema;
+  const global = tokenGeneral(componente, prop);
+  if (!global) return tema;
 
   let token: Token;
   if (prop === 'sombra') {
@@ -147,8 +191,8 @@ export function aplicarAjuste(
 
 /** El componente vuelve a usar el valor del tema para esa propiedad. */
 export function quitarPropio(tema: Tema, componente: string, prop: Propiedad): Tema {
-  const actuales = tema.componentes[componente];
-  if (!actuales || !(prop in actuales)) return tema;
+  const actuales = Object.hasOwn(tema.componentes, componente) ? tema.componentes[componente] : undefined;
+  if (!actuales || !propioDe(tema, componente, prop)) return tema;
   const { [prop]: _quitado, ...resto } = actuales;
   const componentes = { ...tema.componentes };
   if (Object.keys(resto).length) componentes[componente] = resto;

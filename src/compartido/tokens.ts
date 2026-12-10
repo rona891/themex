@@ -1,7 +1,7 @@
 /**
  * Del tema al CSS. Esta es la "única fuente de verdad": la vitrina de la app y el export usan exactamente este CSS.
  */
-import { ALIAS, type Tema, type Token } from './tema';
+import { ALIAS, NOMBRE_TOKEN, type Tema, type Token } from './tema';
 
 export type Capa = 'primitivos' | 'semanticos';
 
@@ -121,6 +121,12 @@ export function generarCssTokens(tema: Tema): string {
     if (t.oscuro) oscuro.push(`  ${variable}: ${aCss(t.oscuro)};`);
   };
 
+  // Ningún nombre raro llega al CSS, aunque el tema todavía no haya pasado por la validación del guardado.
+  const revisarNombre = (n: string) => {
+    if (!NOMBRE_TOKEN.test(n)) throw new ErrorDeTokens(`Nombre de token inválido: ${n.slice(0, 40)}`);
+  };
+  for (const capa of [tema.primitivos, tema.semanticos]) Object.keys(capa).forEach(revisarNombre);
+  for (const [c, tokens] of Object.entries(tema.componentes)) [c, ...Object.keys(tokens)].forEach(revisarNombre);
   for (const [n, t] of Object.entries(tema.primitivos)) agregar(variableCss('primitivos', n), t);
   for (const [n, t] of Object.entries(tema.semanticos)) agregar(variableCss('semanticos', n), t);
   for (const [comp, tokens] of Object.entries(tema.componentes)) {

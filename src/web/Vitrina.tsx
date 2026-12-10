@@ -6,19 +6,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { documentoVitrina } from '../compartido/vitrina';
 import { SCRIPT_MANIJAS } from './manijasVitrina';
-import type { Propiedad, PartesSombra } from '../compartido/manijas';
+import { validarMensajeManija, type MensajeManija, type PartesSombra, type Propiedad } from '../compartido/manijas';
+export type { MensajeManija };
 
 export interface EstadoManijas {
   activo: boolean;
   selectores: { componente: string; selector: string }[];
   elegido: { componente: string; selector: string; valores: Partial<Record<Propiedad, number | PartesSombra>> } | null;
 }
-export interface MensajeManija {
-  componente: string;
-  prop: Propiedad;
-  valor: number | PartesSombra;
-  fin: boolean;
-}
+
 
 const SCRIPT_RECEPTOR = `
 window.addEventListener('message', (e) => {
@@ -96,7 +92,10 @@ export function Vitrina({
       const d = e.data ?? {};
       if (d.tipo === 'vitrina-lista') enviar();
       if (d.tipo === 'elegir' && typeof d.componente === 'string') ultimo.current.alElegir?.(d.componente);
-      if (d.tipo === 'manija' && typeof d.componente === 'string') ultimo.current.alArrastrar?.(d as MensajeManija);
+      if (d.tipo === 'manija') {
+        const m = validarMensajeManija(d);
+        if (m) ultimo.current.alArrastrar?.(m);
+      }
     };
     window.addEventListener('message', alRecibir);
     return () => window.removeEventListener('message', alRecibir);
